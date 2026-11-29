@@ -1,3 +1,7 @@
+# yahoofinancer (development version)
+
+* The README has a new quick example on Apple and Microsoft share prices, with real output.
+
 # yahoofinancer 0.6.2
 
 ## Bug Fixes
