@@ -43,3 +43,4 @@
 ^tools/test-site-kit\.js$
 ^run-tests\.R$
 ^\.yfx2-tmp$
+^\.rd-tmp$

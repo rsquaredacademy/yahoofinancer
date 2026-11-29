@@ -18,140 +18,136 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 [![CRAN status](https://www.r-pkg.org/badges/version/yahoofinancer)](https://CRAN.R-project.org/package=yahoofinancer)
 [![R-CMD-check](https://github.com/rsquaredacademy/yahoofinancer/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/rsquaredacademy/yahoofinancer/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/rsquaredacademy/yahoofinancer/branch/master/graph/badge.svg)](https://app.codecov.io/gh/rsquaredacademy/yahoofinancer?branch=master)
+[![Codecov test coverage](https://codecov.io/gh/rsquaredacademy/yahoofinancer/branch/develop/graph/badge.svg)](https://app.codecov.io/gh/rsquaredacademy/yahoofinancer?branch=develop)
 <!-- badges: end -->
 
-An R interface to the Yahoo Finance API. Fetch historical prices, real-time quotes, financial statements, valuation metrics, and currency exchange rates — all returned as tidy tibbles ready for analysis.
-
-## Features
-
-- **Historical prices** — daily, weekly, monthly, or intraday OHLCV data
-- **Real-time quotes** — current price, day range, 52-week high/low, volume
-- **Financial statements** — income statement, balance sheet, and cash flow
-- **Valuation metrics** — P/E, P/B, P/S, EV/EBITDA, market cap, and more
-- **Currency conversion** — historical and current exchange rates
-- **Market indices** — S&P 500, NIFTY 50, DAX, and any Yahoo-supported index
-- **Market summary** — global snapshot of indices, commodities, and futures
-- **Trending tickers** — what's popular right now, by region
-- **Multi-ticker support** — batch queries via `Tickers` class or `yf_download_prices()`
-- **Tidy output** — everything comes back as tibbles, ready for dplyr pipelines
+yahoofinancer fetches share prices, live quotes, financial statements and exchange rates from Yahoo Finance as tidy tables for market analysts.
 
 ## Installation
 
-```{r gh-installation, eval = FALSE}
-# Install yahoofinancer from CRAN
+```{r installation, eval = FALSE}
+# Release version from CRAN
 install.packages("yahoofinancer")
 
-# Or the development version from GitHub
+# Development version from GitHub
 # install.packages("pak")
 pak::pak("rsquaredacademy/yahoofinancer")
 ```
 
-## Quick Start
+## Quick example
 
-```{r load_yfr, echo=FALSE, message=FALSE, warning=FALSE}
+```{r setup, echo = FALSE, message = FALSE, warning = FALSE}
 library(yahoofinancer)
 ```
 
-### Download Prices
+### Prices for several companies
 
-The fastest way to grab price data for one or more symbols is using the functional API:
+How did two holdings move over the same three weeks?
 
-```{r functional_api, eval=FALSE}
-# Single ticker
-prices <- yf_download_prices("AAPL", start = "2024-01-01", end = "2024-06-30")
+```{r prices}
+prices <- yf_download_prices(c("AAPL", "MSFT"),
+                             start = "2025-11-03", end = "2025-11-28")
 
-# Multiple tickers at once
-prices <- yf_download_prices(c("AAPL", "MSFT", "GOOGL"), period = "6mo")
+prices[prices$date %in% range(prices$date),
+       c("symbol", "date", "close", "volume")]
 ```
 
-### Single Ticker
+Each row is one company on one trading day. Close is the last price of the day; volume is the number of shares traded.
 
-To retrieve data from Yahoo Finance for a single stock, create an instance of the `Ticker` class by passing the company's ticker symbol as an argument:
+```{r prices-plot, fig.alt = "Line chart of daily closing prices from 3 to 26 November 2025. Apple's line rises from about 269 to 278 dollars. Microsoft's line falls from 517 dollars, dips to about 472 in the third week, then recovers to 486."}
+library(ggplot2)
 
-```{r ticker}
-aapl <- Ticker$new("aapl")
+ggplot(prices, aes(date, close, colour = symbol)) +
+  geom_line(linewidth = 0.8) +
+  labs(x = NULL, y = "Closing price (USD)", colour = NULL) +
+  theme_minimal()
+```
 
-# get historical market data
-head(aapl$get_history(start = "2024-10-20", interval = "1d"))
+- Apple's close rose from 269 to 278 dollars.
+- Microsoft's fell from 517 to 486, after a dip in the third week.
 
-# meta info
-# regular market price
+### A live quote
+
+What is Apple's latest price next to its yearly range?
+
+```{r quote}
+aapl <- Ticker$new("AAPL")
+
 aapl$regular_market_price
-
-# 52 week high
 aapl$fifty_two_week_high
-
-# previous close
-aapl$previous_close
+aapl$fifty_two_week_low
 ```
 
-### Multiple Tickers
+The regular market price is the last price in the trading session. The 52-week high and low are the highest and lowest prices of the past year.
 
-You can manage multiple symbols simultaneously using the `Tickers` class. This handles errors gracefully and returns data in a long format:
+At 358.54 dollars, Apple sits slightly below its 52-week high of 360.83 and well above its low of 243.42.
 
-```{r tickers, eval=FALSE}
-tech_stocks <- Tickers$new(c("AAPL", "MSFT", "GOOGL"))
+### Annual financial statements
 
-# Get current market prices for the group
-tech_stocks$regular_market_price
+How much did each company earn in its latest year?
+
+```{r financials}
+income <- yf_get_financials(c("AAPL", "MSFT"),
+                            statement_type = "income",
+                            frequency = "annual")
+
+latest <- income[income$date >= "2026-01-01",
+                 c("symbol", "date", "total_revenue", "net_income")]
+latest
 ```
 
-### Financial Statements
+Total revenue is all the sales in the year; net income is what remains after costs, interest and tax.
 
-Retrieve quarterly or annual financial statements using the functional API:
+- Apple's latest year, ended 30 September 2026, shows 478.8 billion dollars of revenue and 132.2 billion of net income.
+- Microsoft closed its books on 30 June 2026 with 331.8 billion of revenue and 133.7 billion of net income.
 
-```{r financials, eval=FALSE}
-# Get income statements
-income <- yf_get_financials(c("AAPL", "MSFT"), statement_type = "income")
-```
+The two companies report on different fiscal calendars.
 
-### Market Indices
+### Exchange rates
 
-To retrieve data from Yahoo Finance for an index, create an instance of the `Index` class by passing the index symbol as an argument:
-
-```{r index}
-nifty_50 <- Index$new("^NSEI")
-
-# get historical data
-head(nifty_50$get_history(start = "2024-01-20", interval = "1d"))
-```
-
-### Market Overview
-
-Get a snapshot of the global market or see what's trending:
-
-```{r market_overview, eval=FALSE}
-# Get global market summary
-market_summary <- get_market_summary()
-
-# Get trending securities in the US
-trending <- get_trending(country = "US")
-```
-
-### Currency Conversion
-
-Retrieve current and historical exchange rates between two currencies:
+What does a dollar invoice cost a UK business?
 
 ```{r currency}
-head(currency_converter("GBP", "USD", "2024-01-20", "2024-01-30"))
+rates <- currency_converter("GBP", "USD", "2025-11-24", "2025-11-28")
+
+gbp_usd <- round(tail(rates$close, 1), 4)
+
+gbp_usd
+round(10000 / gbp_usd)
 ```
 
-## Learning More
+The exchange rate is the number of dollars one pound buys.
 
-- 📖 [Package documentation](https://yahoofinancer.rsquaredacademy.com/) — full function reference and articles
-- 🐛 [Report a bug](https://github.com/rsquaredacademy/yahoofinancer/issues) — found a problem? Let us know
+A UK buyer of a 10,000-dollar supply order pays about 7,552 pounds at 1.3241 dollars to the pound.
 
-## Legal Disclaimer
+Prices fetched on 29 November 2026.
 
-**Yahoo!, Y!Finance, and Yahoo! finance are registered trademarks of Yahoo, Inc.**
+## Learn more
 
-yahoofinancer is **not** affiliated, endorsed, or vetted by Yahoo, Inc. It's an open-source tool that uses Yahoo's publicly available APIs, and is intended for research and educational purposes.
+- [Documentation site](https://yahoofinancer.rsquaredacademy.com)
+- Guides:
+  - [Your First Stock Analysis](https://yahoofinancer.rsquaredacademy.com/articles/first-stock-analysis.html)
+  - [Comparing a Portfolio of Stocks](https://yahoofinancer.rsquaredacademy.com/articles/comparing-portfolios.html)
+  - [Currency Conversion and Forex Data](https://yahoofinancer.rsquaredacademy.com/articles/currency-conversion.html)
+  - [Fundamental Analysis and Stock Screening](https://yahoofinancer.rsquaredacademy.com/articles/fundamental-screening.html)
+  - [Building a Live Market Dashboard](https://yahoofinancer.rsquaredacademy.com/articles/shiny-dashboard.html)
+  - [Related-Symbol Recommendations and Technical Insights](https://yahoofinancer.rsquaredacademy.com/articles/analyst-sentiment.html)
+  - [Event Study: Earnings Announcements and Price Reactions](https://yahoofinancer.rsquaredacademy.com/articles/event-study.html)
+  - [Cookbook (15 Recipes)](https://yahoofinancer.rsquaredacademy.com/articles/cookbook.html)
+- [NEWS](https://yahoofinancer.rsquaredacademy.com/news/index.html)
 
-You should refer to Yahoo!'s terms of use ([here](https://policies.yahoo.com/us/en/yahoo/terms/product-atos/apiforydn/index.htm), [here](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html), and [here](https://policies.yahoo.com/us/en/yahoo/terms/index.htm)) for details on your rights to use the actual data downloaded. Remember - the Yahoo! finance API is intended for personal use only.
+## Getting help and contributing
 
-## Code of Conduct
+**Help:** open an [issue](https://github.com/rsquaredacademy/yahoofinancer/issues) with a minimal reproducible example, built with [reprex](https://reprex.tidyverse.org/).
 
-Please note that the yahoofinancer project is released with a [Contributor Code of Conduct](https://yahoofinancer.rsquaredacademy.com/CODE_OF_CONDUCT.html). By contributing to this project, you agree to abide by its terms.
+**Contributing:** read the [contributing guide](https://github.com/rsquaredacademy/yahoofinancer/blob/develop/.github/CONTRIBUTING.md).
+
+**Code of Conduct:** Please note that the yahoofinancer project is released with a [Contributor Code of Conduct](https://yahoofinancer.rsquaredacademy.com/CODE_OF_CONDUCT.html). By contributing to this project, you agree to abide by its terms.
+
+**Citation:** run `citation("yahoofinancer")`. The [authors page](https://yahoofinancer.rsquaredacademy.com/authors.html) lists the package authors.
+
+## Legal disclaimer
+
+Yahoo!, Y!Finance, and Yahoo! finance are registered trademarks of Yahoo, Inc. yahoofinancer is not affiliated, endorsed or vetted by Yahoo, Inc. It uses Yahoo's publicly available API for research and education. Yahoo's terms of use apply to the data.
 
 <div data-rsa-signup data-site="yahoofinancer.rsquaredacademy.com" data-privacy-url="https://www.rsquaredacademy.com/privacy-policy.html"></div>
