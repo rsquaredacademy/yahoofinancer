@@ -126,14 +126,14 @@ Prices fetched on 29 November 2026.
 
 - [Documentation site](https://yahoofinancer.rsquaredacademy.com)
 - Guides:
-  - [Your First Stock Analysis](https://yahoofinancer.rsquaredacademy.com/articles/first-stock-analysis.html)
+  - [Your First Stock Analysis with yahoofinancer](https://yahoofinancer.rsquaredacademy.com/articles/first-stock-analysis.html)
   - [Comparing a Portfolio of Stocks](https://yahoofinancer.rsquaredacademy.com/articles/comparing-portfolios.html)
   - [Currency Conversion and Forex Data](https://yahoofinancer.rsquaredacademy.com/articles/currency-conversion.html)
   - [Fundamental Analysis and Stock Screening](https://yahoofinancer.rsquaredacademy.com/articles/fundamental-screening.html)
-  - [Building a Live Market Dashboard](https://yahoofinancer.rsquaredacademy.com/articles/shiny-dashboard.html)
+  - [Building a Live Market Dashboard with Shiny](https://yahoofinancer.rsquaredacademy.com/articles/shiny-dashboard.html)
   - [Related-Symbol Recommendations and Technical Insights](https://yahoofinancer.rsquaredacademy.com/articles/analyst-sentiment.html)
   - [Event Study: Earnings Announcements and Price Reactions](https://yahoofinancer.rsquaredacademy.com/articles/event-study.html)
-  - [Cookbook (15 Recipes)](https://yahoofinancer.rsquaredacademy.com/articles/cookbook.html)
+  - [yahoofinancer Cookbook: 15 Practical Recipes](https://yahoofinancer.rsquaredacademy.com/articles/cookbook.html)
 - [NEWS](https://yahoofinancer.rsquaredacademy.com/news/index.html)
 
 ## Getting help and contributing
