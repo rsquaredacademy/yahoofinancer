@@ -71,7 +71,7 @@ ggplot(prices, aes(date, close, colour = symbol)) +
 What is Apple's latest price next to its yearly range?
 
 ```{r quote}
-aapl <- Ticker$new("AAPL")
+aapl <- Ticker$new("aapl")
 
 aapl$regular_market_price
 aapl$fifty_two_week_high
